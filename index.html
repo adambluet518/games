@@ -2,7 +2,7 @@
 <html lang="en"><head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>My Game Launcher</title>
+  <title>My Game Launcher v3.2</title>
   <link rel="icon" type="image/png" href="Game_launcher_favicon.png">
   <style>
     * {
@@ -20,7 +20,6 @@
       overflow: hidden;
     }
 
-    /* ---------- sidebar ---------- */
     .sidebar {
       width: 300px;
       min-width: 280px;
@@ -47,13 +46,16 @@
       letter-spacing: -0.5px;
     }
 
-    .sidebar-header span {
+    .sidebar-header .version-tag {
       background: none;
-      -webkit-text-fill-color: #cbd5e1;
-      font-size: 0.9rem;
-      font-weight: 400;
+      -webkit-text-fill-color: #4ea8de;
+      font-size: 0.65rem;
+      font-weight: 600;
       margin-left: auto;
-      opacity: 0.7;
+      background: #4ea8de22;
+      padding: 2px 8px;
+      border-radius: 10px;
+      border: 1px solid #4ea8de44;
     }
 
     .user-card {
@@ -202,10 +204,22 @@
       opacity: 0.8;
     }
 
+    .game-btn.active .game-version {
+      color: #0b0b0e;
+      opacity: 0.7;
+    }
+
     .game-genre {
       font-size: 0.65rem;
       color: #8d8d99;
       margin-top: 3px;
+      letter-spacing: 0.2px;
+    }
+
+    .game-version {
+      font-size: 0.55rem;
+      color: #555;
+      margin-top: 1px;
       letter-spacing: 0.2px;
     }
 
@@ -223,7 +237,6 @@
       color: #0b0b0e;
     }
 
-    /* ---------- main content ---------- */
     .main-content {
       flex: 1;
       display: flex;
@@ -270,7 +283,6 @@
       opacity: 0.7;
     }
 
-    /* ---------- vertical music panel ---------- */
     .music-panel {
       width: 80px;
       min-width: 80px;
@@ -378,17 +390,6 @@
       text-orientation: mixed;
     }
 
-    .playtime-badge {
-      background: #1e1e28;
-      padding: 4px 8px;
-      border-radius: 40px;
-      font-size: 0.6rem;
-      color: #aab;
-      border: 1px solid #2f2f3a;
-      writing-mode: vertical-rl;
-      text-orientation: mixed;
-    }
-
     @media (max-width: 720px) {
       .sidebar {
         width: 240px;
@@ -410,7 +411,7 @@
   <div class="sidebar">
     <div class="sidebar-header">
       🕹️ launcher
-      <span>· play</span>
+      <span class="version-tag">v3.2</span>
     </div>
 
     <div class="user-card" id="userCard">
@@ -426,22 +427,21 @@
     </div>
 
     <div class="games-list" id="gamesList">
-      <button class="game-btn" data-game="gm1.html"><span>Block Blast</span><span class="game-genre">Puzzle</span><span class="play-icon">▶</span></button>
-      <button class="game-btn" data-game="gm2.html"><span>Cookie Clicker</span><span class="game-genre">Idle / Clicker</span><span class="play-icon">▶</span></button>
-      <button class="game-btn" data-game="gm3.html"><span>Depths of Aeloria</span><span class="game-genre">Text-Based RPG</span><span class="play-icon">▶</span></button>
-      <button class="game-btn" data-game="gm4.html"><span>Wordstorm</span><span class="game-genre">Word / Puzzle</span><span class="play-icon">▶</span></button>
-      <button class="game-btn" data-game="gm5.html"><span>Paint Editor</span><span class="game-genre">Utility / Art</span><span class="play-icon">▶</span></button>
-      <button class="game-btn" data-game="gm6.html"><span>Dragon Quest</span><span class="game-genre">2D Platformer</span><span class="play-icon">▶</span></button>
-      <button class="game-btn" data-game="gm7.html"><span>AdamCraft</span><span class="game-genre">2D Paper Minecraft</span><span class="play-icon">▶</span></button>
-      <button class="game-btn" data-game="gm8.html"><span>Code IDE</span><span class="game-genre">Utility / Dev</span><span class="play-icon">▶</span></button>
-      <button class="game-btn" data-game="gm9.html"><span>Neon Drift</span><span class="game-genre">Sandbox Racer</span><span class="play-icon">▶</span></button>
-      <button class="game-btn" data-game="gm10.html"><span>The Veil</span><span class="game-genre">3D FPS</span><span class="play-icon">▶</span></button>
-      <button class="game-btn" data-game="gm11.html"><span>Street Racer</span><span class="game-genre">3D Racing</span><span class="play-icon">▶</span></button>
-      <button class="game-btn" data-game="gm12.html"><span>3D Dino Game</span><span class="game-genre">3D Endless Runner</span><span class="play-icon">▶</span></button>
-      <button class="game-btn" data-game="gm13.html"><span>Space Shooter</span><span class="game-genre">3D Space Shooter</span><span class="play-icon">▶</span></button>
-      <button class="game-btn" data-game="gm14.html"><span>Minecraft Clone</span><span class="game-genre">3D Sandbox</span><span class="play-icon">▶</span></button>
-      <button class="game-btn" data-game="gm18.html"><span>🎬 Awatch</span><span class="game-genre">Video Platform</span><span class="play-icon">▶</span></button>
-      <button class="game-btn" data-game="aTV.html"><span>📺 aTV</span><span class="game-genre">Public TV Channel</span><span class="game-version">v1.0</span><span class="play-icon">▶</span></button>
+      <button class="game-btn" data-game="gm1.html"><span>Block Blast</span><span class="game-genre">Puzzle</span><span class="game-version">v1.0</span><span class="play-icon">▶</span></button>
+      <button class="game-btn" data-game="gm2.html"><span>Cookie Clicker</span><span class="game-genre">Idle / Clicker</span><span class="game-version">v1.0</span><span class="play-icon">▶</span></button>
+      <button class="game-btn" data-game="gm3.html"><span>Depths of Aeloria</span><span class="game-genre">Text-Based RPG</span><span class="game-version">v1.0</span><span class="play-icon">▶</span></button>
+      <button class="game-btn" data-game="gm4.html"><span>Wordstorm</span><span class="game-genre">Word / Puzzle</span><span class="game-version">v1.0</span><span class="play-icon">▶</span></button>
+      <button class="game-btn" data-game="gm5.html"><span>Paint Editor</span><span class="game-genre">Utility / Art</span><span class="game-version">v1.0</span><span class="play-icon">▶</span></button>
+      <button class="game-btn" data-game="gm6.html"><span>Dragon Quest</span><span class="game-genre">2D Platformer</span><span class="game-version">v1.0</span><span class="play-icon">▶</span></button>
+      <button class="game-btn" data-game="gm7.html"><span>AdamCraft</span><span class="game-genre">2D Paper Minecraft</span><span class="game-version">v1.0</span><span class="play-icon">▶</span></button>
+      <button class="game-btn" data-game="gm8.html"><span>Code IDE</span><span class="game-genre">Utility / Dev</span><span class="game-version">v1.0</span><span class="play-icon">▶</span></button>
+      <button class="game-btn" data-game="gm9.html"><span>Neon Drift</span><span class="game-genre">Sandbox Racer</span><span class="game-version">v1.0</span><span class="play-icon">▶</span></button>
+      <button class="game-btn" data-game="gm10.html"><span>The Veil</span><span class="game-genre">3D FPS</span><span class="game-version">v1.0</span><span class="play-icon">▶</span></button>
+      <button class="game-btn" data-game="gm11.html"><span>Street Racer</span><span class="game-genre">3D Racing</span><span class="game-version">v1.0</span><span class="play-icon">▶</span></button>
+      <button class="game-btn" data-game="gm12.html"><span>3D Dino Game</span><span class="game-genre">3D Endless Runner</span><span class="game-version">v1.0</span><span class="play-icon">▶</span></button>
+      <button class="game-btn" data-game="gm13.html"><span>Space Shooter</span><span class="game-genre">3D Space Shooter</span><span class="game-version">v1.0</span><span class="play-icon">▶</span></button>
+      <button class="game-btn" data-game="gm14.html"><span>Minecraft Clone</span><span class="game-genre">3D Sandbox</span><span class="game-version">v1.0</span><span class="play-icon">▶</span></button>
+      <button class="game-btn" data-game="gm18.html"><span>🎬 Awatch</span><span class="game-genre">Video Platform</span><span class="game-version">v5.2</span><span class="play-icon">▶</span></button>
     </div>
   </div>
 
@@ -454,7 +454,6 @@
       <iframe id="game-frame" src="" allow="fullscreen; autoplay; pointer-lock"></iframe>
     </div>
 
-    <!-- vertical music panel -->
     <div class="music-panel" id="musicPanel">
       <div class="track-icon">🎵</div>
       <div class="track-name">launcher_music.ogg</div>
@@ -522,7 +521,7 @@
             }
             updatePlaytimeDisplay();
           }
-        } catch (e) { /* ignore */ }
+        } catch (e) { }
       }
 
       function saveStoredData(extra = {}) {
@@ -535,7 +534,7 @@
             ...extra
           };
           localStorage.setItem('launcherData', JSON.stringify(data));
-        } catch (e) { /* ignore */ }
+        } catch (e) { }
       }
 
       function updatePlaytimeDisplay() {
@@ -650,7 +649,7 @@
         // keep tracking
       });
 
-      console.log('🚀 launcher · music + profile + playtime · vertical panel');
+      console.log('🚀 launcher v3.2 · music + profile + playtime + versions');
     })();
   </script>
 
