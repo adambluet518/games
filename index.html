@@ -1,115 +1,249 @@
 <!DOCTYPE html>
 <html lang="en"><head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>My Game Launcher v3.3</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>My Game Launcher v3.4</title>
   <link rel="icon" type="image/png" href="Game_launcher_favicon.png">
   <style>
     * { margin:0; padding:0; box-sizing:border-box; font-family:'Segoe UI',Roboto,system-ui,sans-serif; }
-    body { background:#0b0b0e; color:#eaeef2; display:flex; height:100vh; overflow:hidden; }
-    .sidebar { width:300px; min-width:280px; background:#141418; border-right:1px solid #2a2a30; display:flex; flex-direction:column; height:100%; box-shadow:4px 0 20px rgba(0,0,0,0.6); }
-    .sidebar-header { padding:22px 16px 16px; font-size:1.5rem; font-weight:700; background:linear-gradient(135deg,#4ea8de,#7b4cff); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; border-bottom:1px solid #2a2a30; display:flex; align-items:center; gap:8px; letter-spacing:-0.5px; }
-    .sidebar-header .version-tag { background:none; -webkit-text-fill-color:#4ea8de; font-size:0.65rem; font-weight:600; margin-left:auto; background:#4ea8de22; padding:2px 8px; border-radius:10px; border:1px solid #4ea8de44; }
-    .user-card { background:#1e1e26; margin:12px 14px 8px; padding:14px 16px; border-radius:16px; border:1px solid #2f2f38; display:flex; flex-direction:column; gap:6px; box-shadow:inset 0 0 6px #00000040; }
-    .user-row { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
-    .user-row label { font-size:0.75rem; text-transform:uppercase; letter-spacing:0.5px; color:#8d8d99; min-width:60px; }
-    .user-row input { background:#0f0f13; border:1px solid #3a3a44; color:#e1e1e6; padding:6px 12px; border-radius:40px; flex:1; font-size:0.9rem; outline:none; transition:0.2s; }
-    .user-row input:focus { border-color:#4ea8de; box-shadow:0 0 0 2px #4ea8de44; }
-    .user-row .save-btn { background:#2b2b36; border:none; color:#cbd5e1; padding:5px 16px; border-radius:40px; font-size:0.7rem; font-weight:600; cursor:pointer; transition:0.2s; letter-spacing:0.3px; }
+    body { background:#0b0b0e; color:#eaeef2; height:100vh; overflow:hidden; }
+
+    /* ── LAYOUT CONTAINER ── */
+    .app-container { display:flex; height:100vh; width:100%; }
+    
+    /* ── SIDEBAR ── */
+    .sidebar { width:280px; min-width:240px; background:#141418; border-right:1px solid #2a2a30; display:flex; flex-direction:column; height:100%; box-shadow:4px 0 20px rgba(0,0,0,0.6); transition:transform 0.3s,width 0.3s; z-index:50; }
+    .sidebar-header { padding:16px 14px 12px; font-size:1.3rem; font-weight:700; background:linear-gradient(135deg,#4ea8de,#7b4cff); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; border-bottom:1px solid #2a2a30; display:flex; align-items:center; gap:6px; }
+    .sidebar-header .version-tag { font-size:0.6rem; margin-left:auto; background:#4ea8de22; padding:2px 8px; border-radius:10px; border:1px solid #4ea8de44; -webkit-text-fill-color:#4ea8de; }
+    .user-card { background:#1e1e26; margin:10px 12px 6px; padding:10px 14px; border-radius:14px; border:1px solid #2f2f38; display:flex; flex-direction:column; gap:5px; }
+    .user-row { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+    .user-row label { font-size:0.7rem; color:#8d8d99; min-width:45px; }
+    .user-row input { background:#0f0f13; border:1px solid #3a3a44; color:#e1e1e6; padding:5px 10px; border-radius:30px; flex:1; font-size:0.8rem; outline:none; min-width:60px; }
+    .user-row input:focus { border-color:#4ea8de; }
+    .user-row .save-btn { background:#2b2b36; border:none; color:#cbd5e1; padding:4px 12px; border-radius:30px; font-size:0.65rem; cursor:pointer; }
     .user-row .save-btn:hover { background:#4ea8de; color:#0b0b0e; }
-    .stats-mini { display:flex; justify-content:space-between; font-size:0.7rem; color:#8d8d99; padding-top:6px; border-top:1px solid #2a2a30; margin-top:2px; }
-    .stats-mini span { background:#0f0f13; padding:2px 12px; border-radius:40px; }
-    .games-list { flex:1; overflow-y:auto; padding:12px 14px 20px; scrollbar-width:thin; scrollbar-color:#2f2f38 transparent; }
-    .games-list::-webkit-scrollbar { width:4px; } .games-list::-webkit-scrollbar-thumb { background:#3d3d48; border-radius:10px; }
-    .game-btn { width:100%; background:#1a1a22; border:1px solid #282830; color:#e1e1e6; padding:12px 16px; margin-bottom:8px; border-radius:14px; text-align:left; cursor:pointer; transition:0.2s; display:flex; flex-direction:column; position:relative; }
-    .game-btn:hover { background:#23232e; border-color:#4ea8de; transform:translateX(6px) scale(1.01); box-shadow:0 6px 16px #00000050; }
-    .game-btn.active { background:#4ea8de; color:#0b0b0e; font-weight:600; border-color:#7bc0f0; transform:translateX(8px); box-shadow:0 8px 20px #4ea8de30; }
-    .game-btn.active .game-genre { color:#0b0b0e; opacity:0.8; }
-    .game-btn.active .game-version { color:#0b0b0e; opacity:0.7; }
-    .game-genre { font-size:0.65rem; color:#8d8d99; margin-top:3px; }
-    .game-version { font-size:0.55rem; color:#555; margin-top:1px; }
-    .game-btn .play-icon { position:absolute; right:14px; top:50%; transform:translateY(-50%); opacity:0.3; font-size:0.8rem; }
-    .game-btn.active .play-icon { opacity:0.8; color:#0b0b0e; }
-    .main-content { flex:1; display:flex; background:#0a0a0e; position:relative; }
+    .stats-mini { display:flex; justify-content:space-between; font-size:0.65rem; color:#8d8d99; padding-top:5px; border-top:1px solid #2a2a30; }
+    .stats-mini span { background:#0f0f13; padding:2px 10px; border-radius:30px; }
+    .games-list { flex:1; overflow-y:auto; padding:8px 12px 15px; scrollbar-width:thin; scrollbar-color:#2f2f38 transparent; }
+    .games-list::-webkit-scrollbar { width:3px; } .games-list::-webkit-scrollbar-thumb { background:#3d3d48; border-radius:10px; }
+    .game-btn { width:100%; background:#1a1a22; border:1px solid #282830; color:#e1e1e6; padding:10px 12px; margin-bottom:6px; border-radius:12px; text-align:left; cursor:pointer; transition:0.15s; display:flex; flex-direction:column; position:relative; font-size:0.85rem; }
+    .game-btn:hover { background:#23232e; border-color:#4ea8de; }
+    .game-btn.active { background:#4ea8de; color:#0b0b0e; font-weight:600; }
+    .game-btn.active .game-genre,.game-btn.active .game-version { color:#0b0b0e; opacity:0.8; }
+    .game-genre { font-size:0.6rem; color:#8d8d99; margin-top:2px; }
+    .game-version { font-size:0.5rem; color:#555; }
+    .game-btn .play-icon { position:absolute; right:12px; top:50%; transform:translateY(-50%); opacity:0.3; font-size:0.7rem; }
+    .game-btn.active .play-icon { opacity:0.8; }
+
+    /* ── MAIN CONTENT ── */
+    .main-content { flex:1; display:flex; flex-direction:column; background:#0a0a0e; position:relative; min-width:0; }
     .game-area { flex:1; position:relative; }
     #game-frame { width:100%; height:100%; border:none; background:#0a0a0e; display:none; }
     .placeholder { position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); text-align:center; color:#8d8d99; pointer-events:none; }
-    .placeholder h2 { color:#e1e1e6; font-weight:300; font-size:2.4rem; background:linear-gradient(135deg,#e1e1e6,#7b9cd6); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; }
-    .placeholder p { margin-top:8px; opacity:0.7; }
-    .music-panel { width:80px; min-width:80px; background:#14141c; border-left:1px solid #2a2a30; display:flex; flex-direction:column; align-items:center; padding:20px 8px; gap:15px; box-shadow:-4px 0 20px #00000070; z-index:20; }
-    .music-panel .track-icon { font-size:1.5rem; }
-    .music-panel .track-name { font-size:0.6rem; color:#8d8d99; writing-mode:vertical-rl; max-height:120px; overflow:hidden; }
-    .music-panel .music-controls { display:flex; flex-direction:column; align-items:center; gap:10px; }
-    .music-panel button { background:#26262e; border:none; color:#e1e1e6; width:38px; height:38px; border-radius:50%; font-size:0.9rem; cursor:pointer; display:flex; align-items:center; justify-content:center; }
-    .music-panel button:hover { background:#3e3e4a; transform:scale(1.1); }
-    .music-panel .play-btn { background:#4ea8de; color:#0b0b0e; width:44px; height:44px; font-size:1rem; }
-    .music-panel .play-btn:hover { background:#7bc0f0; }
-    .music-panel .volume-wrap { display:flex; flex-direction:column; align-items:center; gap:8px; }
-    .music-panel input[type="range"] { writing-mode:vertical-lr; direction:rtl; height:80px; width:4px; -webkit-appearance:none; background:#2f2f38; border-radius:10px; outline:none; }
-    .music-panel input[type="range"]::-webkit-slider-thumb { -webkit-appearance:none; width:14px; height:14px; background:#4ea8de; border-radius:50%; cursor:pointer; }
-    .music-time { font-size:0.6rem; color:#8d8d99; writing-mode:vertical-rl; }
-    @media(max-width:720px) { .sidebar{width:240px;min-width:200px} .music-panel{width:60px;min-width:60px;padding:15px 5px} }
+    .placeholder h2 { font-size:1.8rem; background:linear-gradient(135deg,#e1e1e6,#7b9cd6); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; }
+    .placeholder p { font-size:0.8rem; margin-top:6px; opacity:0.7; }
+
+    /* ── MUSIC BAR (bottom on mobile, right on desktop) ── */
+    .music-bar { background:#14141c; border-top:1px solid #2a2a30; display:flex; align-items:center; padding:6px 12px; gap:10px; z-index:20; min-height:50px; flex-shrink:0; }
+    .music-bar .track-info { display:flex; align-items:center; gap:8px; flex:1; min-width:0; }
+    .music-bar .track-name { font-size:0.75rem; color:#cbd5e1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .music-bar .track-name small { color:#8d8d99; font-size:0.65rem; margin-left:4px; }
+    .music-controls { display:flex; align-items:center; gap:6px; }
+    .music-controls button { background:#26262e; border:none; color:#e1e1e6; width:30px; height:30px; border-radius:50%; font-size:0.8rem; cursor:pointer; display:flex; align-items:center; justify-content:center; }
+    .music-controls .play-btn { background:#4ea8de; color:#0b0b0e; width:34px; height:34px; }
+    .volume-wrap { display:flex; align-items:center; gap:6px; }
+    .volume-wrap input[type="range"] { width:60px; height:3px; -webkit-appearance:none; background:#2f2f38; border-radius:10px; outline:none; }
+    .volume-wrap input[type="range"]::-webkit-slider-thumb { -webkit-appearance:none; width:10px; height:10px; background:#4ea8de; border-radius:50%; cursor:pointer; }
+    .music-time { font-size:0.6rem; color:#8d8d99; white-space:nowrap; }
+
+    /* ── MOBILE TOGGLE BUTTONS ── */
+    .view-toggle { position:absolute; top:8px; right:8px; z-index:60; display:flex; gap:4px; }
+    .view-toggle button { background:#1a1a22; border:1px solid #333; color:#888; padding:4px 10px; border-radius:15px; font-size:0.6rem; cursor:pointer; }
+    .view-toggle button.active { background:#4ea8de; color:#000; border-color:#4ea8de; font-weight:bold; }
+    .menu-toggle { display:none; position:absolute; top:8px; left:8px; z-index:60; background:#1a1a22; border:1px solid #333; color:white; padding:6px 12px; border-radius:15px; font-size:0.7rem; cursor:pointer; }
+
+    /* ── MOBILE STYLES ── */
+    @media (max-width:768px) {
+      .app-container { flex-direction:column; }
+      .sidebar { width:100%; min-width:unset; max-height:45%; height:auto; border-right:none; border-bottom:1px solid #2a2a30; }
+      .sidebar.collapsed { max-height:50px; overflow:hidden; }
+      .sidebar.collapsed .user-card,.sidebar.collapsed .games-list { display:none; }
+      .sidebar-header { padding:10px 14px; font-size:1.1rem; cursor:pointer; }
+      .games-list { max-height:200px; }
+      .main-content { flex:1; }
+      .menu-toggle { display:block; }
+      .game-btn { padding:8px 10px; font-size:0.8rem; }
+      .view-toggle { top:4px; right:4px; }
+      .view-toggle button { padding:3px 8px; font-size:0.55rem; }
+      #game-frame.mobile-fit { width:100%; height:100%; object-fit:contain; }
+    }
+
+    @media (max-width:400px) {
+      .sidebar { max-height:40%; }
+      .sidebar-header { font-size:1rem; }
+      .game-btn { font-size:0.75rem; padding:7px 10px; }
+      .user-row input { font-size:0.7rem; }
+      .music-bar { padding:4px 8px; gap:6px; min-height:40px; }
+      .music-bar .track-name { font-size:0.65rem; }
+      .music-controls button { width:26px; height:26px; font-size:0.7rem; }
+      .volume-wrap input[type="range"] { width:40px; }
+    }
   </style>
 </head>
 <body>
-  <div class="sidebar">
-    <div class="sidebar-header">🕹️ launcher<span class="version-tag">v3.3</span></div>
-    <div class="user-card">
-      <div class="user-row"><label>👤 user</label><input type="text" id="usernameInput" placeholder="name" value="Player1"><button class="save-btn" id="saveUserBtn">save</button></div>
-      <div class="stats-mini"><span id="playtimeDisplay">⏱️ 1m 33s</span><span id="sessionDisplay">📊 8s</span></div>
+
+  <div class="app-container" id="appContainer">
+    
+    <!-- SIDEBAR -->
+    <div class="sidebar" id="sidebar">
+      <div class="sidebar-header" id="sidebarHeader">
+        🕹️ launcher
+        <span class="version-tag">v3.4</span>
+      </div>
+      <div class="user-card">
+        <div class="user-row">
+          <label>👤</label>
+          <input type="text" id="usernameInput" placeholder="name" value="Player1">
+          <button class="save-btn" id="saveUserBtn">save</button>
+        </div>
+        <div class="stats-mini">
+          <span id="playtimeDisplay">⏱️ 1m 33s</span>
+          <span id="sessionDisplay">📊 8s</span>
+        </div>
+      </div>
+      <div class="games-list" id="gamesList">
+        <button class="game-btn" data-game="gm1.html"><span>Block Blast</span><span class="game-genre">Puzzle</span><span class="game-version">v1.0</span><span class="play-icon">▶</span></button>
+        <button class="game-btn" data-game="gm2.html"><span>Cookie Clicker</span><span class="game-genre">Idle / Clicker</span><span class="game-version">v1.0</span><span class="play-icon">▶</span></button>
+        <button class="game-btn" data-game="gm3.html"><span>Depths of Aeloria</span><span class="game-genre">Text-Based RPG</span><span class="game-version">v1.0</span><span class="play-icon">▶</span></button>
+        <button class="game-btn" data-game="gm4.html"><span>Wordstorm</span><span class="game-genre">Word / Puzzle</span><span class="game-version">v1.0</span><span class="play-icon">▶</span></button>
+        <button class="game-btn" data-game="gm5.html"><span>Paint Editor</span><span class="game-genre">Utility / Art</span><span class="game-version">v1.0</span><span class="play-icon">▶</span></button>
+        <button class="game-btn" data-game="gm6.html"><span>Dragon Quest</span><span class="game-genre">2D Platformer</span><span class="game-version">v1.0</span><span class="play-icon">▶</span></button>
+        <button class="game-btn" data-game="gm7.html"><span>AdamCraft</span><span class="game-genre">2D Paper Minecraft</span><span class="game-version">v1.0</span><span class="play-icon">▶</span></button>
+        <button class="game-btn" data-game="gm8.html"><span>Code IDE</span><span class="game-genre">Utility / Dev</span><span class="game-version">v1.0</span><span class="play-icon">▶</span></button>
+        <button class="game-btn" data-game="gm9.html"><span>Neon Drift</span><span class="game-genre">Sandbox Racer</span><span class="game-version">v1.0</span><span class="play-icon">▶</span></button>
+        <button class="game-btn" data-game="gm10.html"><span>The Veil</span><span class="game-genre">3D FPS</span><span class="game-version">v1.0</span><span class="play-icon">▶</span></button>
+        <button class="game-btn" data-game="gm11.html"><span>Street Racer</span><span class="game-genre">3D Racing</span><span class="game-version">v1.0</span><span class="play-icon">▶</span></button>
+        <button class="game-btn" data-game="gm12.html"><span>3D Dino Game</span><span class="game-genre">3D Endless Runner</span><span class="game-version">v1.0</span><span class="play-icon">▶</span></button>
+        <button class="game-btn" data-game="gm13.html"><span>Space Shooter</span><span class="game-genre">3D Space Shooter</span><span class="game-version">v1.0</span><span class="play-icon">▶</span></button>
+        <button class="game-btn" data-game="gm14.html"><span>Minecraft Clone</span><span class="game-genre">3D Sandbox</span><span class="game-version">v1.0</span><span class="play-icon">▶</span></button>
+        <button class="game-btn" data-game="https://adambluet518.github.io/awatch/"><span>🎬 Awatch</span><span class="game-genre">Video Platform</span><span class="game-version">v5.3</span><span class="play-icon">▶</span></button>
+      </div>
     </div>
-    <div class="games-list" id="gamesList">
-      <button class="game-btn" data-game="gm1.html"><span>Block Blast</span><span class="game-genre">Puzzle</span><span class="game-version">v1.0</span><span class="play-icon">▶</span></button>
-      <button class="game-btn" data-game="gm2.html"><span>Cookie Clicker</span><span class="game-genre">Idle / Clicker</span><span class="game-version">v1.0</span><span class="play-icon">▶</span></button>
-      <button class="game-btn" data-game="gm3.html"><span>Depths of Aeloria</span><span class="game-genre">Text-Based RPG</span><span class="game-version">v1.0</span><span class="play-icon">▶</span></button>
-      <button class="game-btn" data-game="gm4.html"><span>Wordstorm</span><span class="game-genre">Word / Puzzle</span><span class="game-version">v1.0</span><span class="play-icon">▶</span></button>
-      <button class="game-btn" data-game="gm5.html"><span>Paint Editor</span><span class="game-genre">Utility / Art</span><span class="game-version">v1.0</span><span class="play-icon">▶</span></button>
-      <button class="game-btn" data-game="gm6.html"><span>Dragon Quest</span><span class="game-genre">2D Platformer</span><span class="game-version">v1.0</span><span class="play-icon">▶</span></button>
-      <button class="game-btn" data-game="gm7.html"><span>AdamCraft</span><span class="game-genre">2D Paper Minecraft</span><span class="game-version">v1.0</span><span class="play-icon">▶</span></button>
-      <button class="game-btn" data-game="gm8.html"><span>Code IDE</span><span class="game-genre">Utility / Dev</span><span class="game-version">v1.0</span><span class="play-icon">▶</span></button>
-      <button class="game-btn" data-game="gm9.html"><span>Neon Drift</span><span class="game-genre">Sandbox Racer</span><span class="game-version">v1.0</span><span class="play-icon">▶</span></button>
-      <button class="game-btn" data-game="gm10.html"><span>The Veil</span><span class="game-genre">3D FPS</span><span class="game-version">v1.0</span><span class="play-icon">▶</span></button>
-      <button class="game-btn" data-game="gm11.html"><span>Street Racer</span><span class="game-genre">3D Racing</span><span class="game-version">v1.0</span><span class="play-icon">▶</span></button>
-      <button class="game-btn" data-game="gm12.html"><span>3D Dino Game</span><span class="game-genre">3D Endless Runner</span><span class="game-version">v1.0</span><span class="play-icon">▶</span></button>
-      <button class="game-btn" data-game="gm13.html"><span>Space Shooter</span><span class="game-genre">3D Space Shooter</span><span class="game-version">v1.0</span><span class="play-icon">▶</span></button>
-      <button class="game-btn" data-game="gm14.html"><span>Minecraft Clone</span><span class="game-genre">3D Sandbox</span><span class="game-version">v1.0</span><span class="play-icon">▶</span></button>
-      <button class="game-btn" data-game="https://adambluet518.github.io/awatch/"><span>🎬 Awatch</span><span class="game-genre">Video Platform</span><span class="game-version">v5.3</span><span class="play-icon">▶</span></button>
+
+    <!-- MAIN -->
+    <div class="main-content" id="mainContent">
+      <button class="menu-toggle" id="menuToggle">☰ Menu</button>
+      <div class="view-toggle" id="viewToggle">
+        <button class="active" data-view="desktop">🖥️</button>
+        <button data-view="mobile">📱</button>
+      </div>
+      <div class="game-area">
+        <div class="placeholder" id="placeholderText">
+          <h2>🎯 select a game</h2>
+          <p>launcher · music · profile · playtime</p>
+        </div>
+        <iframe id="game-frame" src="" allow="fullscreen; autoplay; pointer-lock"></iframe>
+      </div>
+      <div class="music-bar">
+        <div class="track-info">
+          <span>🎵</span>
+          <span class="track-name">launcher_music.ogg <small>· ambient</small></span>
+        </div>
+        <div class="music-controls">
+          <button id="prevTrack" disabled>⏮</button>
+          <button class="play-btn" id="playPauseBtn">▶</button>
+          <button id="nextTrack" disabled>⏭</button>
+        </div>
+        <div class="volume-wrap">
+          <span>🔊</span>
+          <input type="range" id="volumeSlider" min="0" max="1" step="0.01" value="0.6">
+        </div>
+        <span class="music-time" id="musicTimeDisplay">0:00</span>
+      </div>
     </div>
   </div>
-  <div class="main-content">
-    <div class="game-area">
-      <div class="placeholder" id="placeholderText"><h2>🎯 select a game</h2><p>launcher · music · profile · playtime</p></div>
-      <iframe id="game-frame" src="" allow="fullscreen; autoplay; pointer-lock"></iframe>
-    </div>
-    <div class="music-panel">
-      <div class="track-icon">🎵</div><div class="track-name">launcher_music.ogg</div>
-      <div class="music-controls"><button id="prevTrack" disabled>⏮</button><button class="play-btn" id="playPauseBtn">▶</button><button id="nextTrack" disabled>⏭</button></div>
-      <div class="volume-wrap"><span>🔊</span><input type="range" id="volumeSlider" min="0" max="1" step="0.01" value="0.6"></div>
-      <span class="music-time" id="musicTimeDisplay">0:00</span>
-    </div>
-  </div>
+
   <script>
     (function(){"use strict";
+    
+    // ── DOM ──
     const gameFrame=document.getElementById('game-frame'),placeholder=document.getElementById('placeholderText'),gameBtns=document.querySelectorAll('.game-btn'),usernameInput=document.getElementById('usernameInput'),saveUserBtn=document.getElementById('saveUserBtn'),playtimeDisplay=document.getElementById('playtimeDisplay'),sessionDisplay=document.getElementById('sessionDisplay');
     const audio=new Audio('launcher_music.ogg');audio.loop=true;audio.volume=0.6;
     const playPauseBtn=document.getElementById('playPauseBtn'),volumeSlider=document.getElementById('volumeSlider'),musicTimeDisplay=document.getElementById('musicTimeDisplay');
+    const sidebar=document.getElementById('sidebar'),menuToggle=document.getElementById('menuToggle'),sidebarHeader=document.getElementById('sidebarHeader');
+    const viewToggle=document.getElementById('viewToggle');
+    
     let currentGame=null,totalPlaytimeSeconds=0,sessionStart=Date.now(),sessionSeconds=0,playtimeInterval=null,musicInterval=null;
-    function loadStoredData(){try{const s=localStorage.getItem('launcherData');if(s){const d=JSON.parse(s);if(d.username)usernameInput.value=d.username;if(d.totalPlaytime)totalPlaytimeSeconds=d.totalPlaytime;if(d.volume!==undefined){audio.volume=d.volume;volumeSlider.value=d.volume}if(d.musicPlaying!==undefined){if(d.musicPlaying){audio.play().catch(()=>{});playPauseBtn.textContent='⏸'}else{audio.pause();playPauseBtn.textContent='▶'}}updatePlaytimeDisplay()}}catch(e){}}
+    let currentView='desktop';
+
+    // ── MOBILE MENU TOGGLE ──
+    menuToggle.addEventListener('click',()=>{sidebar.classList.toggle('collapsed')});
+    sidebarHeader.addEventListener('click',()=>{if(window.innerWidth<=768)sidebar.classList.toggle('collapsed')});
+
+    // ── VIEW TOGGLE (Desktop / Mobile) ──
+    viewToggle.addEventListener('click',(e)=>{
+      const btn=e.target.closest('button');
+      if(!btn)return;
+      document.querySelectorAll('.view-toggle button').forEach(b=>b.classList.remove('active'));
+      btn.classList.add('active');
+      currentView=btn.dataset.view;
+      if(currentView==='mobile'){
+        gameFrame.classList.add('mobile-fit');
+        gameFrame.style.transform='scale(0.7)';
+        gameFrame.style.transformOrigin='top center';
+        gameFrame.style.width='143%';
+        gameFrame.style.height='143%';
+      }else{
+        gameFrame.classList.remove('mobile-fit');
+        gameFrame.style.transform='';
+        gameFrame.style.transformOrigin='';
+        gameFrame.style.width='100%';
+        gameFrame.style.height='100%';
+      }
+      localStorage.setItem('launcher_view',currentView);
+    });
+
+    // ── STORED DATA ──
+    function loadStoredData(){
+      try{
+        const s=localStorage.getItem('launcherData');
+        if(s){const d=JSON.parse(s);if(d.username)usernameInput.value=d.username;if(d.totalPlaytime)totalPlaytimeSeconds=d.totalPlaytime;if(d.volume!==undefined){audio.volume=d.volume;volumeSlider.value=d.volume}if(d.musicPlaying!==undefined){if(d.musicPlaying){audio.play().catch(()=>{});playPauseBtn.textContent='⏸'}else{audio.pause();playPauseBtn.textContent='▶'}}updatePlaytimeDisplay()}
+        const v=localStorage.getItem('launcher_view');
+        if(v){currentView=v;const btn=document.querySelector(`[data-view="${v}"]`);if(btn)btn.click()}
+      }catch(e){}
+    }
     function saveStoredData(extra={}){try{const d={username:usernameInput.value,totalPlaytime:totalPlaytimeSeconds,volume:audio.volume,musicPlaying:!audio.paused,...extra};localStorage.setItem('launcherData',JSON.stringify(d))}catch(e){}}
     function updatePlaytimeDisplay(){const m=Math.floor(totalPlaytimeSeconds/60),s=Math.floor(totalPlaytimeSeconds%60);playtimeDisplay.textContent=`⏱️ ${m}m ${s}s`;sessionDisplay.textContent=`📊 ${Math.floor(sessionSeconds)}s`}
     function startPlaytimeTracking(){if(playtimeInterval)clearInterval(playtimeInterval);sessionStart=Date.now();sessionSeconds=0;playtimeInterval=setInterval(()=>{sessionSeconds=(Date.now()-sessionStart)/1000;totalPlaytimeSeconds+=1;updatePlaytimeDisplay();if(Math.floor(totalPlaytimeSeconds)%5===0)saveStoredData()},1000)}
     window.addEventListener('beforeunload',()=>{if(playtimeInterval)clearInterval(playtimeInterval);saveStoredData()});
-    function loadGame(url,btn){if(!url)return;currentGame=url;gameFrame.src=url;gameFrame.style.display='block';placeholder.style.display='none';gameBtns.forEach(b=>b.classList.remove('active'));if(btn)btn.classList.add('active');if(!playtimeInterval)startPlaytimeTracking();saveStoredData()}
+
+    // ── LOAD GAME ──
+    function loadGame(url,btn){
+      if(!url)return;
+      currentGame=url;gameFrame.src=url;gameFrame.style.display='block';placeholder.style.display='none';
+      gameBtns.forEach(b=>b.classList.remove('active'));if(btn)btn.classList.add('active');
+      if(!playtimeInterval)startPlaytimeTracking();saveStoredData();
+      // Collapse sidebar on mobile when game loads
+      if(window.innerWidth<=768)sidebar.classList.add('collapsed');
+    }
     gameBtns.forEach(b=>b.addEventListener('click',function(){loadGame(this.dataset.game,this)}));
+
+    // ── USER ──
     saveUserBtn.addEventListener('click',function(){const n=usernameInput.value.trim()||'Player1';usernameInput.value=n;saveStoredData();this.textContent='✔ saved';setTimeout(()=>{this.textContent='save'},800)});
     usernameInput.addEventListener('change',()=>saveStoredData());
+
+    // ── MUSIC ──
     function updateMusicTimeDisplay(){if(audio.duration){const m=Math.floor(audio.currentTime/60),s=Math.floor(audio.currentTime%60);musicTimeDisplay.textContent=`${m}:${s.toString().padStart(2,'0')}`}else musicTimeDisplay.textContent='0:00'}
     playPauseBtn.addEventListener('click',function(){if(audio.paused){audio.play().catch(()=>{});this.textContent='⏸'}else{audio.pause();this.textContent='▶'}saveStoredData()});
     volumeSlider.addEventListener('input',function(){audio.volume=parseFloat(this.value);saveStoredData()});
     audio.addEventListener('timeupdate',()=>{if(!musicInterval)musicInterval=setInterval(updateMusicTimeDisplay,500);updateMusicTimeDisplay()});
     audio.addEventListener('ended',()=>{audio.currentTime=0;audio.play().catch(()=>{})});
-    loadStoredData();if(!audio.paused)playPauseBtn.textContent='⏸';else playPauseBtn.textContent='▶';startPlaytimeTracking();
-    console.log('🚀 launcher v3.3 · standalone Awatch');
+
+    // ── INIT ──
+    loadStoredData();
+    if(!audio.paused)playPauseBtn.textContent='⏸';else playPauseBtn.textContent='▶';
+    startPlaytimeTracking();
+    console.log('🚀 launcher v3.4 · mobile friendly · view toggle');
     })();
   </script>
 </body></html>
