@@ -1,4 +1,4 @@
-<!-- Game Archive v1.0 - Text game sharing via jsonbin -->
+<!-- Game Archive v1.1 - Text game sharing via jsonbin + file upload -->
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -39,11 +39,17 @@
     .modal.active { display:flex; }
     .modal-content { background:#1a1f1a; padding:25px; border-radius:15px; width:90%; max-width:500px; text-align:center; max-height:85vh; overflow-y:auto; }
     .modal-content input, .modal-content textarea { width:100%; padding:10px; margin:8px 0; border-radius:8px; border:1px solid #3a4a3a; background:#0a0e0a; color:white; font-family:monospace; font-size:0.85rem; }
-    .modal-content textarea { height:250px; resize:vertical; }
+    .modal-content textarea { height:200px; resize:vertical; }
     .modal-content h2 { color:#44cc44; margin-bottom:10px; }
     .modal-content h3 { color:#888; font-size:0.85rem; margin-bottom:5px; }
     .modal-content .size-limit { color:#ffaa00; font-size:0.7rem; margin:5px 0; }
     .close { float:right; cursor:pointer; font-size:1.5rem; color:#888; }
+    .upload-option { display:flex; gap:10px; justify-content:center; margin:10px 0; }
+    .upload-option button { background:#2a3a2a; border:1px solid #3a4a3a; color:#aaa; padding:10px 20px; border-radius:10px; cursor:pointer; font-size:0.8rem; }
+    .upload-option button.active { background:#44cc44; color:#000; border-color:#44cc44; font-weight:bold; }
+    .file-drop { border:2px dashed #3a4a3a; padding:30px; border-radius:10px; margin:10px 0; cursor:pointer; transition:0.2s; color:#888; }
+    .file-drop:hover { border-color:#44cc44; color:#44cc44; }
+    .file-drop.dragover { border-color:#44cc44; background:rgba(68,204,68,0.1); }
     .player-overlay { display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:#000; z-index:300; }
     .player-overlay.active { display:flex; flex-direction:column; }
     .player-overlay iframe { flex:1; border:none; background:#000; }
@@ -56,17 +62,18 @@
     .empty-state { text-align:center; color:#555; padding:60px; font-size:1.2rem; }
     .empty-state .icon { font-size:4rem; display:block; margin-bottom:15px; }
     .size-counter { font-size:0.65rem; color:#888; text-align:right; }
+    .fileName { color:#44cc44; font-size:0.8rem; margin:5px 0; }
   </style>
 </head>
 <body>
   <header>
-    <div class="logo">📦 Game<span>Archive</span><span class="version-badge">v1.0</span></div>
+    <div class="logo">📦 Game<span>Archive</span><span class="version-badge">v1.1</span></div>
     <div class="user-actions" id="userActions"></div>
   </header>
 
   <div class="upload-area" id="uploadArea" style="display:none;">
     <button class="btn" id="addGameBtn">➕ Add Text Game</button>
-    <span style="font-size:0.65rem;color:#ffaa00;">⚠️ Max 512KB per game · Stored forever on jsonbin</span>
+    <span style="font-size:0.65rem;color:#ffaa00;">⚠️ Max 512KB per game · Upload .html files or paste code</span>
   </div>
 
   <div class="games-grid" id="gamesGrid"></div>
@@ -94,11 +101,32 @@
     <div class="modal-content">
       <span class="close" id="closeAdd">&times;</span>
       <h2>➕ Add Text Game</h2>
+      
+      <!-- Upload method toggle -->
+      <div class="upload-option" id="uploadToggle">
+        <button class="active" data-mode="file">📁 Upload File</button>
+        <button data-mode="paste">📋 Paste Code</button>
+      </div>
+
+      <!-- File upload area -->
+      <div id="fileUploadArea">
+        <div class="file-drop" id="fileDrop">
+          <div style="font-size:2rem;">📁</div>
+          <div>Click or drag .html file here</div>
+          <div class="fileName" id="fileNameDisplay"></div>
+        </div>
+        <input type="file" id="fileInput" accept=".html,.htm,.txt" style="display:none;">
+      </div>
+
+      <!-- Paste area -->
+      <div id="pasteArea" style="display:none;">
+        <textarea id="gameCode" placeholder="Paste your HTML game code here... (max 512KB)"></textarea>
+        <div class="size-counter" id="sizeCounter">0 / 512 KB</div>
+      </div>
+
       <input type="text" id="gameTitle" placeholder="Game Title">
-      <textarea id="gameCode" placeholder="Paste your HTML game code here... (max 512KB)"></textarea>
-      <div class="size-counter" id="sizeCounter">0 / 512 KB</div>
-      <div class="size-limit">⚠️ Maximum 512KB per game. If larger, split into parts.</div>
       <input type="text" id="gameDesc" placeholder="Short description (optional)">
+      <div class="size-limit">⚠️ Maximum 512KB per game. If larger, split into parts.</div>
       <button class="btn" id="publishGameBtn">📤 Publish Game</button>
       <p style="color:#888;font-size:0.65rem;margin-top:8px;">Game will be public immediately. Anyone can play or download.</p>
     </div>
@@ -115,9 +143,8 @@
   </div>
 
   <script>
-    console.log('📦 Game Archive v1.0 - jsonbin edition');
+    console.log('📦 Game Archive v1.1 - file upload + paste');
 
-    // ── CONFIG ──
     const ADMIN_USERNAME = 'adamblue';
     const JSONBIN_API_KEY = '$2a$10$s1NWFEk6L07QrlUn3r278uXEmk1d7l7HJ1gLWiYp0CfUkecbXAu6S';
     const JSONBIN_BIN_ID = '6a58fd36f5f4af5e29984918';
@@ -127,7 +154,6 @@
     const USERS_KEY = 'gamearchive_users';
     const CURRENT_USER_KEY = 'gamearchive_current_user';
 
-    // DOM
     const userActionsDiv = document.getElementById('userActions');
     const gamesGrid = document.getElementById('gamesGrid');
     const uploadArea = document.getElementById('uploadArea');
@@ -147,6 +173,12 @@
     const gameDesc = document.getElementById('gameDesc');
     const publishGameBtn = document.getElementById('publishGameBtn');
     const sizeCounter = document.getElementById('sizeCounter');
+    const fileDrop = document.getElementById('fileDrop');
+    const fileInput = document.getElementById('fileInput');
+    const fileNameDisplay = document.getElementById('fileNameDisplay');
+    const fileUploadArea = document.getElementById('fileUploadArea');
+    const pasteArea = document.getElementById('pasteArea');
+    const uploadToggle = document.getElementById('uploadToggle');
     const playerOverlay = document.getElementById('playerOverlay');
     const gamePlayer = document.getElementById('gamePlayer');
     const playerTitle = document.getElementById('playerTitle');
@@ -160,8 +192,67 @@
     let isAdmin = false;
     let allGames = [];
     let currentPlayingGame = null;
+    let uploadMode = 'file'; // 'file' or 'paste'
+    let uploadedFileCode = '';
 
-    // ── SIZE COUNTER ──
+    // ── UPLOAD MODE TOGGLE ──
+    uploadToggle.addEventListener('click', (e) => {
+      const btn = e.target.closest('button');
+      if (!btn) return;
+      document.querySelectorAll('#uploadToggle button').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      uploadMode = btn.dataset.mode;
+      if (uploadMode === 'file') {
+        fileUploadArea.style.display = 'block';
+        pasteArea.style.display = 'none';
+      } else {
+        fileUploadArea.style.display = 'none';
+        pasteArea.style.display = 'block';
+      }
+    });
+
+    // ── FILE UPLOAD ──
+    fileDrop.addEventListener('click', () => fileInput.click());
+    fileInput.addEventListener('change', handleFileSelect);
+    
+    fileDrop.addEventListener('dragover', (e) => { e.preventDefault(); fileDrop.classList.add('dragover'); });
+    fileDrop.addEventListener('dragleave', () => { fileDrop.classList.remove('dragover'); });
+    fileDrop.addEventListener('drop', (e) => {
+      e.preventDefault();
+      fileDrop.classList.remove('dragover');
+      const file = e.dataTransfer.files[0];
+      if (file) readFile(file);
+    });
+
+    function handleFileSelect(e) {
+      const file = e.target.files[0];
+      if (file) readFile(file);
+    }
+
+    function readFile(file) {
+      if (!file.name.endsWith('.html') && !file.name.endsWith('.htm') && !file.name.endsWith('.txt')) {
+        alert('Please upload an .html, .htm, or .txt file.');
+        return;
+      }
+      const sizeKB = file.size / 1024;
+      if (sizeKB > MAX_SIZE_KB) {
+        alert('File is ' + sizeKB.toFixed(1) + 'KB. Max is ' + MAX_SIZE_KB + 'KB.');
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        uploadedFileCode = e.target.result;
+        fileNameDisplay.textContent = '✅ ' + file.name + ' (' + sizeKB.toFixed(1) + ' KB)';
+        fileNameDisplay.style.color = '#44cc44';
+        // Auto-fill title from filename
+        if (!gameTitle.value) {
+          gameTitle.value = file.name.replace(/\.(html|htm|txt)$/i, '').replace(/[-_]/g, ' ');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    // ── SIZE COUNTER (paste mode) ──
     gameCode.addEventListener('input', () => {
       const sizeKB = (new Blob([gameCode.value]).size / 1024).toFixed(1);
       sizeCounter.textContent = sizeKB + ' / ' + MAX_SIZE_KB + ' KB';
@@ -174,12 +265,10 @@
 
     function updateAuthModal() {
       if (isSignUp) {
-        authTitle.textContent = 'Create Account';
-        authActionBtn.textContent = 'Sign Up';
+        authTitle.textContent = 'Create Account'; authActionBtn.textContent = 'Sign Up';
         toggleAuth.innerHTML = 'Already have an account? <a href="#" style="color:#44cc44;">Sign In</a>';
       } else {
-        authTitle.textContent = 'Sign In to Game Archive';
-        authActionBtn.textContent = 'Sign In';
+        authTitle.textContent = 'Sign In to Game Archive'; authActionBtn.textContent = 'Sign In';
         toggleAuth.innerHTML = 'Don\'t have an account? <a href="#" style="color:#44cc44;">Sign Up</a>';
       }
       authError.textContent = '';
@@ -226,17 +315,40 @@
     }
 
     // ── ADD GAME ──
-    addGameBtn.addEventListener('click', () => { addModal.classList.add('active'); gameTitle.value = ''; gameCode.value = ''; gameDesc.value = ''; sizeCounter.textContent = '0 / ' + MAX_SIZE_KB + ' KB'; });
+    addGameBtn.addEventListener('click', () => { 
+      addModal.classList.add('active'); 
+      gameTitle.value = ''; gameCode.value = ''; gameDesc.value = ''; 
+      uploadedFileCode = ''; fileNameDisplay.textContent = '';
+      fileInput.value = '';
+      sizeCounter.textContent = '0 / ' + MAX_SIZE_KB + ' KB';
+      // Reset to file mode
+      document.querySelectorAll('#uploadToggle button').forEach(b => b.classList.remove('active'));
+      document.querySelector('#uploadToggle button[data-mode="file"]').classList.add('active');
+      uploadMode = 'file';
+      fileUploadArea.style.display = 'block';
+      pasteArea.style.display = 'none';
+    });
+    
     closeAdd.addEventListener('click', () => addModal.classList.remove('active'));
 
     publishGameBtn.addEventListener('click', async () => {
       const title = gameTitle.value.trim();
-      const code = gameCode.value.trim();
       const desc = gameDesc.value.trim();
-      if (!title || !code) { alert('Title and game code are required!'); return; }
+      
+      // Get code from either file upload or paste
+      let code = '';
+      if (uploadMode === 'file') {
+        code = uploadedFileCode;
+        if (!code) { alert('Please upload an HTML file first!'); return; }
+      } else {
+        code = gameCode.value.trim();
+        if (!code) { alert('Please paste game code!'); return; }
+      }
+
+      if (!title) { alert('Title is required!'); return; }
       
       const sizeKB = new Blob([code]).size / 1024;
-      if (sizeKB > MAX_SIZE_KB) { alert('Game is ' + sizeKB.toFixed(1) + 'KB. Max is ' + MAX_SIZE_KB + 'KB. Please reduce size.'); return; }
+      if (sizeKB > MAX_SIZE_KB) { alert('Game is ' + sizeKB.toFixed(1) + 'KB. Max is ' + MAX_SIZE_KB + 'KB.'); return; }
 
       const newGame = { title, htmlCode: code, description: desc, uploader: currentUser, uploadedAt: Date.now() };
 
@@ -254,7 +366,7 @@
       } catch(err) { alert('Error: ' + err.message); }
     });
 
-    // ── DELETE GAME ──
+    // ── DELETE ──
     async function deleteGame(index) {
       if (!currentUser) return;
       const game = allGames[index];
@@ -265,7 +377,7 @@
       renderGameGrid();
     }
 
-    // ── LOAD GAMES ──
+    // ── LOAD ──
     async function loadGames() {
       syncStatus.textContent = '🔄 Loading archive...';
       gamesGrid.innerHTML = '<p style="text-align:center;color:#555;">Loading games...</p>';
@@ -286,7 +398,7 @@
     function renderGameGrid() {
       gamesGrid.innerHTML = '';
       if (allGames.length === 0) {
-        gamesGrid.innerHTML = '<div class="empty-state"><span class="icon">📦</span>No games yet.<br><span style="font-size:0.8rem;">Sign in and add the first text game!</span></div>';
+        gamesGrid.innerHTML = '<div class="empty-state"><span class="icon">📦</span>No games yet.<br><span style="font-size:0.8rem;">Sign in and upload a text game!</span></div>';
         gameCount.textContent = '0 games';
         return;
       }
@@ -340,13 +452,11 @@
     closePlayer.addEventListener('click', () => { gamePlayer.srcdoc = ''; playerOverlay.classList.remove('active'); currentPlayingGame = null; });
     downloadGameBtn.addEventListener('click', () => { if (currentPlayingGame) downloadGame(currentPlayingGame); });
 
-    // ── HELPERS ──
     function escapeHtml(text) { const div = document.createElement('div'); div.textContent = text || ''; return div.innerHTML; }
     function timeAgo(ts) { if (!ts) return ''; const d = (Date.now() - ts) / 1000; if (d < 60) return 'just now'; if (d < 3600) return Math.floor(d/60) + 'm ago'; if (d < 86400) return Math.floor(d/3600) + 'h ago'; return Math.floor(d/86400) + 'd ago'; }
 
     window.addEventListener('click', (e) => { if (e.target === authModal) authModal.classList.remove('active'); if (e.target === addModal) addModal.classList.remove('active'); if (e.target === playerOverlay) { gamePlayer.srcdoc = ''; playerOverlay.classList.remove('active'); } });
 
-    // ── INIT ──
     const storedUser = localStorage.getItem(CURRENT_USER_KEY);
     if (storedUser && getUsers()[storedUser]) { loginSuccess(storedUser); } else { renderLoggedOutUI(); loadGames(); }
     setInterval(() => { loadGames(); }, 60000);
