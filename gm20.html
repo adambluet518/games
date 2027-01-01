@@ -1,0 +1,1149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Piano Tiles Pro</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #020617;
+      font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      color: #f8fafc;
+    }
+
+    #gameShell {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      max-width: 520px;
+      margin: 0 auto;
+      overflow: hidden;
+      background: #090d16;
+      box-shadow: 0 0 50px rgba(0, 0, 0, 0.7);
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    .hud {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: max(12px, env(safe-area-inset-top)) 14px 10px;
+      pointer-events: none;
+    }
+
+    .hud-pill {
+      background: rgba(15, 23, 42, 0.72);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      pointer-events: auto;
+    }
+
+    .hud-btn {
+      background: rgba(239, 68, 68, 0.22);
+      border: 1px solid rgba(248, 113, 113, 0.45);
+      color: #fecaca;
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      pointer-events: auto;
+    }
+
+    .overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      padding: max(18px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom));
+      background: rgba(2, 6, 23, 0.82);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .overlay.hidden {
+      display: none;
+    }
+
+    .section-label {
+      width: 100%;
+      max-width: 380px;
+      font-size: 10px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #94a3b8;
+      margin: 8px 0 4px;
+      flex-shrink: 0;
+    }
+
+    .pill-row {
+      width: 100%;
+      max-width: 380px;
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      scrollbar-width: none;
+      flex-shrink: 0;
+    }
+
+    .pill-row::-webkit-scrollbar {
+      display: none;
+    }
+
+    .chip-btn {
+      flex: 1 0 auto;
+      border: 1.5px solid rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.06);
+      color: #e2e8f0;
+      border-radius: 10px;
+      padding: 7px 10px;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .chip-btn:active {
+      transform: scale(0.96);
+    }
+
+    .chip-btn.active {
+      background: linear-gradient(135deg, #38bdf8, #818cf8);
+      border-color: transparent;
+      color: #020617;
+    }
+
+    .song-list {
+      width: 100%;
+      max-width: 380px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 210px;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding-right: 2px;
+      flex-shrink: 0;
+    }
+
+    .song-card {
+      width: 100%;
+      text-align: left;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 12px;
+      padding: 9px 12px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .song-card.selected {
+      background: rgba(56, 189, 248, 0.16);
+      border-color: #38bdf8;
+    }
+
+    .action-row {
+      width: 100%;
+      max-width: 380px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 8px;
+      flex-shrink: 0;
+    }
+
+    .primary-btn {
+      width: 100%;
+      max-width: 380px;
+      margin-top: 10px;
+      padding: 12px 16px;
+      border-radius: 14px;
+      border: none;
+      background: linear-gradient(135deg, #22c55e, #10b981);
+      color: #020617;
+      font-size: 14px;
+      font-weight: 900;
+      letter-spacing: 0.02em;
+      cursor: pointer;
+      box-shadow: 0 8px 24px rgba(16, 185, 129, 0.35);
+      flex-shrink: 0;
+    }
+
+    .primary-btn:active {
+      transform: scale(0.98);
+    }
+
+    .toast-msg {
+      width: 100%;
+      max-width: 380px;
+      min-height: 18px;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #7dd3fc;
+      text-align: center;
+      margin-top: 6px;
+      flex-shrink: 0;
+    }
+  </style>
+</head>
+<body>
+  <div id="gameShell">
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- Top HUD -->
+    <div class="hud">
+      <div class="hud-pill">Score: <span id="scoreVal">0</span></div>
+      <div class="hud-pill">Combo: <span id="comboVal">0</span>x</div>
+      <button id="quitBtn" class="hud-btn" type="button">Menu</button>
+    </div>
+
+    <!-- Main Menu Overlay -->
+    <div id="menuOverlay" class="overlay">
+      <h1 class="text-2xl font-black tracking-tight text-center bg-gradient-to-r from-sky-300 via-indigo-300 to-emerald-300 bg-clip-text text-transparent">
+        Piano Tiles Pro
+      </h1>
+      <p class="text-xs text-slate-400 text-center mt-0.5 mb-2">
+        Tap or press D, F, J, K in the rhythm zone
+      </p>
+
+      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-400/15 border border-amber-300/30 text-amber-200 text-xs font-extrabold">
+        <span>Best Score:</span>
+        <span id="bestVal">0</span>
+      </div>
+
+      <!-- Difficulty Selector -->
+      <div class="section-label">Difficulty Speed</div>
+      <div id="diffRow" class="pill-row"></div>
+
+      <!-- 10 Animated Background Themes -->
+      <div class="section-label">Animated Background Theme</div>
+      <div id="themeRow" class="pill-row"></div>
+
+      <!-- Song List -->
+      <div class="section-label">Select Song</div>
+      <div id="songList" class="song-list"></div>
+
+      <!-- Import / Creator -->
+      <div class="action-row">
+        <label class="chip-btn text-center cursor-pointer">
+          Import .JSON
+          <input id="importInput" type="file" accept=".json,application/json" class="hidden" />
+        </label>
+        <button id="openCreatorBtn" class="chip-btn" type="button">Song Creator</button>
+      </div>
+
+      <button id="playBtn" class="primary-btn" type="button">Start Game</button>
+      <div id="statusMsg" class="toast-msg"></div>
+    </div>
+
+    <!-- Song Creator Overlay -->
+    <div id="creatorOverlay" class="overlay hidden">
+      <h2 class="text-xl font-black text-sky-300 mb-1">Song Creator</h2>
+      <p class="text-xs text-slate-400 mb-2 text-center">Tap piano notes below to build a custom track</p>
+
+      <input
+        id="customSongName"
+        type="text"
+        maxlength="28"
+        placeholder="Custom song title..."
+        class="w-full max-w-[380px] rounded-xl bg-white/10 border border-white/20 px-3 py-2 text-sm text-white outline-none mb-2"
+      />
+
+      <div id="noteButtons" class="grid grid-cols-4 gap-1.5 w-full max-w-[380px] mb-2"></div>
+
+      <div class="w-full max-w-[380px] rounded-xl bg-white/5 border border-white/10 p-2.5 text-xs text-slate-300 mb-2">
+        Notes queued: <span id="queuedCount" class="font-extrabold text-sky-300">0</span>
+        <div id="queuedPreview" class="text-[11px] text-slate-400 truncate mt-1">None yet</div>
+      </div>
+
+      <div class="action-row">
+        <button id="clearNotesBtn" class="chip-btn" type="button">Clear Notes</button>
+        <button id="exportJsonBtn" class="chip-btn" type="button">Export .JSON</button>
+      </div>
+
+      <button id="saveCustomSongBtn" class="primary-btn" type="button">Save &amp; Select Song</button>
+      <button id="closeCreatorBtn" class="chip-btn w-full max-w-[380px] mt-2 py-2.5" type="button">Back to Menu</button>
+    </div>
+
+    <!-- Game Over Overlay -->
+    <div id="gameOverOverlay" class="overlay hidden justify-center">
+      <div class="w-full max-w-[360px] rounded-2xl bg-slate-900/90 border border-white/15 p-5 text-center">
+        <h2 class="text-2xl font-black text-rose-400">Run Ended</h2>
+        <p id="endReason" class="text-xs text-slate-400 mt-1 mb-4">Missed a tile</p>
+
+        <div class="grid grid-cols-2 gap-2.5 mb-4">
+          <div class="rounded-xl bg-white/5 p-3">
+            <div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Score</div>
+            <div id="finalScore" class="text-xl font-black text-white mt-0.5">0</div>
+          </div>
+          <div class="rounded-xl bg-white/5 p-3">
+            <div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Best</div>
+            <div id="finalBest" class="text-xl font-black text-amber-300 mt-0.5">0</div>
+          </div>
+        </div>
+
+        <button id="retryBtn" class="primary-btn mt-0" type="button">Play Again</button>
+        <button id="backMenuBtn" class="chip-btn w-full mt-2 py-2.5" type="button">Main Menu</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const LANES = 4;
+      const KEY_LANES = { KeyD: 0, KeyF: 1, KeyJ: 2, KeyK: 3 };
+
+      const DIFFICULTIES = [
+        { id: "easy", label: "Easy (0.4x)", mult: 0.4 },
+        { id: "normal", label: "Normal (1x)", mult: 1.0 },
+        { id: "hard", label: "Hard (1.8x)", mult: 1.8 },
+        { id: "insane", label: "Insane (3x)", mult: 3.0 }
+      ];
+
+      // 10 animated background themes
+      const BG_THEMES = [
+        { id: "classic", label: "Classic", top: "#090d16", bottom: "#111827", accent: "56, 189, 248", tile: "#f8fafc", lane: "rgba(255,255,255,0.08)" },
+        { id: "midnight", label: "Midnight", top: "#050816", bottom: "#1e1b4b", accent: "129, 140, 248", tile: "#e0e7ff", lane: "rgba(165,180,252,0.10)" },
+        { id: "ocean", label: "Ocean", top: "#042f2e", bottom: "#0c4a6e", accent: "34, 211, 238", tile: "#ecfeff", lane: "rgba(103,232,249,0.11)" },
+        { id: "sunset", label: "Sunset", top: "#3b0764", bottom: "#9a3412", accent: "251, 146, 60", tile: "#fff7ed", lane: "rgba(253,186,116,0.11)" },
+        { id: "synthwave", label: "Synthwave", top: "#1a0633", bottom: "#4a044e", accent: "232, 121, 249", tile: "#fdf4ff", lane: "rgba(240,171,252,0.12)" },
+        { id: "forest", label: "Forest", top: "#052e16", bottom: "#14532d", accent: "74, 222, 128", tile: "#f0fdf4", lane: "rgba(134,239,172,0.10)" },
+        { id: "lavender", label: "Lavender", top: "#2e1065", bottom: "#4c1d95", accent: "192, 132, 252", tile: "#faf5ff", lane: "rgba(216,180,254,0.11)" },
+        { id: "ember", label: "Ember", top: "#270909", bottom: "#7f1d1d", accent: "248, 113, 113", tile: "#fef2f2", lane: "rgba(252,165,165,0.11)" },
+        { id: "aurora", label: "Aurora", top: "#062c30", bottom: "#1e1b4b", accent: "45, 212, 191", tile: "#f0fdfa", lane: "rgba(94,234,212,0.11)" },
+        { id: "matrix", label: "Matrix", top: "#021307", bottom: "#062811", accent: "34, 197, 94", tile: "#dcfce7", lane: "rgba(74,222,128,0.10)" }
+      ];
+
+      const BUILT_IN_SONGS = [
+        {
+          id: "bones",
+          name: "Bones",
+          artist: "Imagine Dragons",
+          bpm: 118,
+          notes: ["A4", "A4", "C5", "A4", "G4", "G4", "A4", "E4", "A4", "C5", "D5", "C5", "A4", "G4", "E4"]
+        },
+        {
+          id: "rush_e",
+          name: "Rush E",
+          artist: "Sheet Music Boss",
+          bpm: 148,
+          notes: ["E5", "E5", "E5", "E5", "E5", "E5", "F5", "E5", "Ds5", "E5", "B4", "C5", "A4", "E5", "Ds5", "E5"]
+        },
+        {
+          id: "ode_to_joy",
+          name: "Ode to Joy",
+          artist: "Beethoven",
+          bpm: 112,
+          notes: ["E4", "E4", "F4", "G4", "G4", "F4", "E4", "D4", "C4", "C4", "D4", "E4", "E4", "D4", "D4"]
+        },
+        {
+          id: "fur_elise",
+          name: "Für Elise",
+          artist: "Beethoven",
+          bpm: 108,
+          notes: ["E5", "Ds5", "E5", "Ds5", "E5", "B4", "D5", "C5", "A4", "C4", "E4", "A4", "B4", "E4", "Gs4", "B4", "C5"]
+        },
+        {
+          id: "canon_d",
+          name: "Canon in D",
+          artist: "Pachelbel",
+          bpm: 106,
+          notes: ["D4", "A3", "B3", "Fs4", "G4", "D4", "G4", "A4", "D5", "A4", "B4", "Fs4", "G4", "A4", "D4"]
+        },
+        {
+          id: "moonlight",
+          name: "Moonlight Sonata",
+          artist: "Beethoven",
+          bpm: 94,
+          notes: ["Gs4", "C5", "E5", "Gs4", "C5", "E5", "Gs4", "C5", "E5", "A4", "D5", "F5", "Gs4", "Cs5", "E5"]
+        },
+        {
+          id: "jingle_bells",
+          name: "Jingle Bells",
+          artist: "Traditional",
+          bpm: 130,
+          notes: ["E4", "E4", "E4", "E4", "E4", "E4", "E4", "G4", "C4", "D4", "E4", "F4", "F4", "F4"]
+        },
+        {
+          id: "bella_ciao",
+          name: "Bella Ciao",
+          artist: "Folk Anthem",
+          bpm: 126,
+          notes: ["E4", "A4", "B4", "C5", "A4", "E4", "A4", "B4", "C5", "A4", "B4", "C5", "A4", "G4", "E4"]
+        },
+        {
+          id: "korobeiniki",
+          name: "Korobeiniki",
+          artist: "Tetris Theme",
+          bpm: 142,
+          notes: ["E5", "B4", "C5", "D5", "C5", "B4", "A4", "A4", "C5", "E5", "D5", "C5", "B4", "B4", "C5", "D5", "E5", "C5", "A4", "A4"]
+        },
+        {
+          id: "twinkle",
+          name: "Twinkle Little Star",
+          artist: "Classic",
+          bpm: 105,
+          notes: ["C4", "C4", "G4", "G4", "A4", "A4", "G4", "F4", "F4", "E4", "E4", "D4", "D4", "C4"]
+        },
+        {
+          id: "happy_birthday",
+          name: "Happy Birthday",
+          artist: "Traditional",
+          bpm: 100,
+          notes: ["C4", "C4", "D4", "C4", "F4", "E4", "C4", "C4", "D4", "C4", "G4", "F4", "C4", "C4", "C5", "A4", "F4", "E4", "D4"]
+        },
+        {
+          id: "imperial_march",
+          name: "Imperial March",
+          artist: "Film Score",
+          bpm: 108,
+          notes: ["A3", "A3", "A3", "F4", "C5", "A3", "F4", "C5", "A3", "E5", "E5", "E5", "F5", "C5", "Gs4", "F4", "C5", "A3"]
+        },
+        {
+          id: "pink_panther",
+          name: "Pink Panther Theme",
+          artist: "Jazz Classic",
+          bpm: 114,
+          notes: ["Ds4", "E4", "Fs4", "G4", "Ds4", "E4", "Fs4", "G4", "C5", "B4", "G4", "E4", "D4", "E4"]
+        },
+        {
+          id: "hall_mountain_king",
+          name: "Hall of the Mountain King",
+          artist: "Grieg",
+          bpm: 138,
+          notes: ["A3", "B3", "C4", "D4", "E4", "C4", "E4", "Ds4", "B3", "Ds4", "D4", "A3", "D4", "A3", "B3", "C4", "D4", "E4", "C4", "E4", "A4", "G4", "E4", "C4", "E4", "A4"]
+        }
+      ];
+
+      const NOTE_FREQS = {
+        C3: 130.81, F3: 174.61, Ab3: 207.65, Gs3: 207.65, A3: 220.0, Bb3: 233.08, B3: 246.94,
+        C4: 261.63, Cs4: 277.18, Db4: 277.18, D4: 293.66, Ds4: 311.13, Eb4: 311.13, E4: 329.63,
+        F4: 349.23, Fs4: 369.99, Gb4: 369.99, G4: 392.0, Gs4: 415.3, Ab4: 415.3, A4: 440.0,
+        Bb4: 466.16, B4: 493.88,
+        C5: 523.25, Cs5: 554.37, Db5: 554.37, D5: 587.33, Ds5: 622.25, Eb5: 622.25, E5: 659.25,
+        F5: 698.46, Fs5: 739.99, G5: 783.99, Gs5: 830.61, A5: 880.0, Bb5: 932.33, B5: 987.77, C6: 1046.5
+      };
+
+      const CREATOR_NOTES = [
+        "C4", "D4", "E4", "F4", "G4", "A4", "B4",
+        "C5", "D5", "E5", "F5", "G5", "A5",
+        "Fs4", "Gs4", "Bb4"
+      ];
+
+      // DOM elements
+      const canvas = document.getElementById("gameCanvas");
+      const ctx = canvas.getContext("2d");
+      const scoreVal = document.getElementById("scoreVal");
+      const comboVal = document.getElementById("comboVal");
+      const bestVal = document.getElementById("bestVal");
+      const menuOverlay = document.getElementById("menuOverlay");
+      const creatorOverlay = document.getElementById("creatorOverlay");
+      const gameOverOverlay = document.getElementById("gameOverOverlay");
+      const diffRow = document.getElementById("diffRow");
+      const themeRow = document.getElementById("themeRow");
+      const songListEl = document.getElementById("songList");
+      const statusMsg = document.getElementById("statusMsg");
+      const importInput = document.getElementById("importInput");
+
+      // Persistent state helpers
+      function safeGet(key, fallback) {
+        try {
+          const v = localStorage.getItem(key);
+          return v !== null ? v : fallback;
+        } catch (_) {
+          return fallback;
+        }
+      }
+
+      function safeSet(key, val) {
+        try {
+          localStorage.setItem(key, val);
+        } catch (_) {}
+      }
+
+      let customSongs = [];
+      try {
+        const parsed = JSON.parse(safeGet("ptp_custom_songs_v1", "[]"));
+        if (Array.isArray(parsed)) customSongs = parsed;
+      } catch (_) {}
+
+      let selectedDiffId = safeGet("ptp_diff_v1", "normal");
+      let selectedThemeId = safeGet("ptp_theme_v1", "classic");
+      let selectedSongId = BUILT_IN_SONGS[0].id;
+      let bestScore = Number(safeGet("ptp_best_v1", "0")) || 0;
+      let creatorQueue = [];
+
+      // Canvas & game state
+      let width = 360;
+      let height = 640;
+      let laneWidth = 90;
+      let hitLineY = 500;
+      let tiles = [];
+      let laneFlashes = [0, 0, 0, 0];
+      let animTime = 0;
+      let running = false;
+      let score = 0;
+      let combo = 0;
+      let noteIndex = 0;
+      let lastFrameTime = 0;
+      let rafId = null;
+      let audioCtx = null;
+
+      // Animated background particles
+      const orbs = Array.from({ length: 16 }, (_, i) => ({
+        xNorm: ((i * 29 + 13) % 100) / 100,
+        yNorm: ((i * 47 + 7) % 100) / 100,
+        radius: 12 + (i % 4) * 8,
+        speedY: 0.02 + (i % 4) * 0.008,
+        driftX: (i % 2 === 0 ? 1 : -1) * (0.008 + (i % 3) * 0.005),
+        phase: i * 0.9
+      }));
+
+      function allSongs() {
+        return [...BUILT_IN_SONGS, ...customSongs];
+      }
+
+      function currentSong() {
+        return allSongs().find((s) => s.id === selectedSongId) || BUILT_IN_SONGS[0];
+      }
+
+      function currentDiff() {
+        return DIFFICULTIES.find((d) => d.id === selectedDiffId) || DIFFICULTIES[1];
+      }
+
+      function currentTheme() {
+        return BG_THEMES.find((t) => t.id === selectedThemeId) || BG_THEMES[0];
+      }
+
+      function setStatus(msg) {
+        statusMsg.textContent = msg || "";
+      }
+
+      function ensureAudio() {
+        if (!audioCtx) {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          if (AudioContextClass) audioCtx = new AudioContextClass();
+        }
+        if (audioCtx && audioCtx.state === "suspended") {
+          audioCtx.resume().catch(() => {});
+        }
+      }
+
+      function playNote(noteName) {
+        ensureAudio();
+        if (!audioCtx) return;
+        const freq = NOTE_FREQS[noteName] || 440;
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.exponentialRampToValueAtTime(0.22, now + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.32);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.34);
+      }
+
+      function playMissSound() {
+        ensureAudio();
+        if (!audioCtx) return;
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = "sawtooth";
+        osc.frequency.setValueAtTime(135, now);
+        osc.frequency.linearRampToValueAtTime(75, now + 0.25);
+        gain.gain.setValueAtTime(0.18, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.27);
+      }
+
+      function renderDiffs() {
+        diffRow.innerHTML = "";
+        for (const d of DIFFICULTIES) {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "chip-btn" + (d.id === selectedDiffId ? " active" : "");
+          btn.textContent = d.label;
+          btn.addEventListener("click", () => {
+            selectedDiffId = d.id;
+            safeSet("ptp_diff_v1", d.id);
+            renderDiffs();
+          });
+          diffRow.appendChild(btn);
+        }
+      }
+
+      function renderThemes() {
+        themeRow.innerHTML = "";
+        for (const t of BG_THEMES) {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "chip-btn" + (t.id === selectedThemeId ? " active" : "");
+          btn.textContent = t.label;
+          btn.addEventListener("click", () => {
+            selectedThemeId = t.id;
+            safeSet("ptp_theme_v1", t.id);
+            renderThemes();
+            draw();
+          });
+          themeRow.appendChild(btn);
+        }
+      }
+
+      function renderSongs() {
+        songListEl.innerHTML = "";
+        for (const s of allSongs()) {
+          const card = document.createElement("button");
+          card.type = "button";
+          card.className = "song-card" + (s.id === selectedSongId ? " selected" : "");
+          card.innerHTML = `
+            <div>
+              <div class="text-xs font-extrabold text-white">${escapeHtml(s.name)}</div>
+              <div class="text-[11px] text-slate-400">${escapeHtml(s.artist || "Custom")} • ${s.bpm || 120} BPM • ${s.notes.length} notes</div>
+            </div>
+            <span class="text-xs font-black text-sky-300">${s.id === selectedSongId ? "SELECTED" : "PICK"}</span>
+          `;
+          card.addEventListener("click", () => {
+            selectedSongId = s.id;
+            renderSongs();
+            setStatus(`Selected "${s.name}"`);
+          });
+          songListEl.appendChild(card);
+        }
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function resizeCanvas() {
+        const rect = canvas.parentElement.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        width = Math.max(240, rect.width);
+        height = Math.max(360, rect.height);
+        canvas.width = Math.floor(width * dpr);
+        canvas.height = Math.floor(height * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        laneWidth = width / LANES;
+        hitLineY = height * 0.78;
+        draw();
+      }
+
+      function roundedRect(x, y, w, h, r) {
+        const radius = Math.min(r, w / 2, h / 2);
+        ctx.beginPath();
+        ctx.moveTo(x + radius, y);
+        ctx.arcTo(x + w, y, x + w, y + h, radius);
+        ctx.arcTo(x + w, y + h, x, y + h, radius);
+        ctx.arcTo(x, y + h, x, y, radius);
+        ctx.arcTo(x, y, x + w, y, radius);
+        ctx.closePath();
+      }
+
+      function draw() {
+        const theme = currentTheme();
+        const shift = Math.sin(animTime * 0.6) * 0.12;
+        const grad = ctx.createLinearGradient(0, 0, width * (0.2 + shift), height);
+        grad.addColorStop(0, theme.top);
+        grad.addColorStop(1, theme.bottom);
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, width, height);
+
+        // Animated ambient orbs
+        for (const orb of orbs) {
+          const x = (((orb.xNorm + Math.sin(animTime * 0.65 + orb.phase) * 0.08 + orb.driftX * animTime) % 1) + 1) % 1 * width;
+          const y = (((orb.yNorm - animTime * orb.speedY) % 1) + 1) % 1 * height;
+          const r = orb.radius * (0.85 + 0.25 * Math.sin(animTime * 2 + orb.phase));
+          const orbGrad = ctx.createRadialGradient(x, y, 1, x, y, r * 2.2);
+          orbGrad.addColorStop(0, `rgba(${theme.accent}, 0.22)`);
+          orbGrad.addColorStop(1, `rgba(${theme.accent}, 0)`);
+          ctx.fillStyle = orbGrad;
+          ctx.beginPath();
+          ctx.arc(x, y, r * 2.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Lanes & tap flashes
+        for (let i = 0; i < LANES; i++) {
+          const x = i * laneWidth;
+          if (laneFlashes[i] > 0) {
+            ctx.fillStyle = `rgba(${theme.accent}, ${laneFlashes[i] * 0.28})`;
+            ctx.fillRect(x, 0, laneWidth, height);
+          }
+          ctx.strokeStyle = theme.lane;
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(x, 0);
+          ctx.lineTo(x, height);
+          ctx.stroke();
+        }
+
+        // Rhythm hit zone line
+        ctx.strokeStyle = `rgba(${theme.accent}, 0.85)`;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(0, hitLineY);
+        ctx.lineTo(width, hitLineY);
+        ctx.stroke();
+
+        // Tiles
+        for (const tile of tiles) {
+          const x = tile.lane * laneWidth + 6;
+          const w = laneWidth - 12;
+          const y = tile.y;
+          const h = tile.height;
+          ctx.save();
+          if (tile.hit) {
+            ctx.fillStyle = `rgba(${theme.accent}, 0.45)`;
+            roundedRect(x, y, w, h, 10);
+            ctx.fill();
+          } else {
+            ctx.shadowColor = "rgba(0,0,0,0.45)";
+            ctx.shadowBlur = 10;
+            ctx.fillStyle = theme.tile;
+            roundedRect(x, y, w, h, 10);
+            ctx.fill();
+            ctx.shadowBlur = 0;
+            ctx.fillStyle = "#0f172a";
+            ctx.font = "800 11px Inter, system-ui, sans-serif";
+            ctx.textAlign = "center";
+            ctx.fillText(tile.note, x + w / 2, y + h / 2 + 4);
+          }
+          ctx.restore();
+        }
+      }
+
+      function spawnTile() {
+        const song = currentSong();
+        const rawNotes = Array.isArray(song.notes) && song.notes.length ? song.notes : ["C4", "E4", "G4", "C5"];
+        const entry = rawNotes[noteIndex % rawNotes.length];
+        noteIndex++;
+
+        let note = "C4";
+        let beats = 1;
+        let forcedLane = null;
+
+        if (Array.isArray(entry)) {
+          note = entry[0] !== undefined ? String(entry[0]) : "C4";
+          beats = Number(entry[1]) > 0 ? Number(entry[1]) : 1;
+          if (Number.isInteger(entry[2]) && entry[2] >= 0 && entry[2] < LANES) {
+            forcedLane = entry[2];
+          }
+        } else if (typeof entry === "object" && entry !== null) {
+          note = entry.note ? String(entry.note) : "C4";
+          beats = Number(entry.beats) > 0 ? Number(entry.beats) : 1;
+          if (Number.isInteger(entry.lane) && entry.lane >= 0 && entry.lane < LANES) {
+            forcedLane = entry.lane;
+          }
+        } else {
+          note = String(entry);
+        }
+
+        let lane = forcedLane !== null ? forcedLane : Math.floor(Math.random() * LANES);
+        const topTile = tiles[tiles.length - 1];
+        if (forcedLane === null && topTile && topTile.lane === lane) {
+          lane = (lane + 1) % LANES;
+        }
+
+        const baseTileH = Math.max(78, Math.min(116, height * 0.145));
+        const tileH = Math.max(68, Math.min(230, baseTileH * Math.max(0.75, Math.min(2.0, beats))));
+        tiles.push({
+          lane,
+          note,
+          y: -tileH,
+          height: tileH,
+          hit: false
+        });
+      }
+
+      function startGame() {
+        ensureAudio();
+        const song = currentSong();
+        tiles = [];
+        laneFlashes = [0, 0, 0, 0];
+        score = 0;
+        combo = 0;
+        noteIndex = 0;
+        scoreVal.textContent = "0";
+        comboVal.textContent = "0";
+        menuOverlay.classList.add("hidden");
+        creatorOverlay.classList.add("hidden");
+        gameOverOverlay.classList.add("hidden");
+        running = true;
+        lastFrameTime = performance.now();
+        spawnTile();
+        setStatus(`Playing "${song.name}"`);
+        if (rafId) cancelAnimationFrame(rafId);
+        rafId = requestAnimationFrame(gameLoop);
+      }
+
+      function endGame(reason) {
+        running = false;
+        if (rafId) {
+          cancelAnimationFrame(rafId);
+          rafId = null;
+        }
+        playMissSound();
+        if (score > bestScore) {
+          bestScore = score;
+          safeSet("ptp_best_v1", String(bestScore));
+          bestVal.textContent = String(bestScore);
+        }
+        document.getElementById("endReason").textContent = reason;
+        document.getElementById("finalScore").textContent = String(score);
+        document.getElementById("finalBest").textContent = String(bestScore);
+        gameOverOverlay.classList.remove("hidden");
+      }
+
+      function gameLoop(now) {
+        const dt = Math.min((now - lastFrameTime) / 1000, 0.05);
+        lastFrameTime = now;
+        animTime += dt;
+
+        for (let i = 0; i < LANES; i++) {
+          if (laneFlashes[i] > 0) {
+            laneFlashes[i] = Math.max(0, laneFlashes[i] - dt * 4);
+          }
+        }
+
+        if (running) {
+          const song = currentSong();
+          const diff = currentDiff();
+          const bpm = song.bpm || 120;
+          const speedPxPerSec = (height * 0.62) * (bpm / 120) * diff.mult;
+
+          let missedTile = null;
+          for (let i = tiles.length - 1; i >= 0; i--) {
+            const tile = tiles[i];
+            tile.y += speedPxPerSec * dt;
+
+            if (!tile.hit && tile.y > height + 12) {
+              missedTile = tile;
+              break;
+            }
+
+            if (tile.y > height + 80) {
+              tiles.splice(i, 1);
+            }
+          }
+
+          if (missedTile) {
+            endGame(`Missed note ${missedTile.note}`);
+            draw();
+            return;
+          }
+
+          const topTile = tiles[tiles.length - 1];
+          const desiredGap = Math.max(125, Math.min(220, height * 0.24)) / Math.max(0.65, Math.min(1.6, diff.mult));
+          if (!topTile || topTile.y >= desiredGap - topTile.height) {
+            spawnTile();
+          }
+        }
+
+        draw();
+        rafId = requestAnimationFrame(gameLoop);
+      }
+
+      function handleLaneTap(laneIdx, tapX = null, tapY = null) {
+        if (!running || laneIdx < 0 || laneIdx >= LANES) return;
+        laneFlashes[laneIdx] = 1;
+
+        const tileLeft = laneIdx * laneWidth + 6;
+        const tileWidth = laneWidth - 12;
+        const tileRight = tileLeft + tileWidth;
+
+        // If pointer coordinates are provided, require horizontal alignment with the actual tile
+        if (tapX !== null && (tapX < tileLeft || tapX > tileRight)) {
+          combo = 0;
+          comboVal.textContent = "0";
+          return;
+        }
+
+        // Find the lowest unhit tile in this lane that overlaps the tap Y (or active rhythm zone for keyboard)
+        let candidate = null;
+        for (const tile of tiles) {
+          if (tile.lane !== laneIdx || tile.hit) continue;
+          const tileTop = tile.y;
+          const tileBottom = tile.y + tile.height;
+
+          if (tapY !== null) {
+            // Must tap directly on the note tile (with a tiny 6px touch forgiveness)
+            if (tapY >= tileTop - 6 && tapY <= tileBottom + 6) {
+              if (!candidate || tile.y > candidate.y) {
+                candidate = tile;
+              }
+            }
+          } else {
+            // Keyboard tap: tile must be crossing or near the rhythm hit line
+            if (tileBottom >= hitLineY - 70 && tileTop <= hitLineY + 70) {
+              if (!candidate || tile.y > candidate.y) {
+                candidate = tile;
+              }
+            }
+          }
+        }
+
+        if (!candidate) {
+          combo = 0;
+          comboVal.textContent = "0";
+          return;
+        }
+
+        // Compute normalized distance from tile center (0.0 = exact center, 1.0 = outer edge)
+        const tileCenterX = tileLeft + tileWidth / 2;
+        const tileCenterY = candidate.y + candidate.height / 2;
+
+        const normX = tapX !== null ? Math.min(1, Math.abs(tapX - tileCenterX) / (tileWidth / 2)) : 0;
+        const normY = tapY !== null
+          ? Math.min(1, Math.abs(tapY - tileCenterY) / (candidate.height / 2))
+          : Math.min(1, Math.abs(hitLineY - tileCenterY) / (candidate.height / 2 + 40));
+
+        // Combined accuracy (1.0 = dead center, 0.0 = outer edge)
+        const accuracy = 1 - Math.min(1, Math.hypot(normX, normY) / Math.SQRT2);
+
+        let precisionPoints = 1;
+        if (accuracy >= 0.72) {
+          precisionPoints = 3; // Dead center
+        } else if (accuracy >= 0.38) {
+          precisionPoints = 2; // Close to middle
+        } else {
+          precisionPoints = 1; // Near the edges
+        }
+
+        candidate.hit = true;
+        combo += 1;
+        score += precisionPoints + Math.floor(combo / 10);
+        scoreVal.textContent = String(score);
+        comboVal.textContent = String(combo);
+        playNote(candidate.note);
+      }
+
+      // Pointer & keyboard controls (use pointerdown once without duplicate touch/mouse triggers)
+      let lastPointerTs = 0;
+      canvas.addEventListener("pointerdown", (e) => {
+        if (!running) return;
+        if (e.pointerType === "mouse" && e.timeStamp - lastPointerTs < 40) return;
+        lastPointerTs = e.timeStamp;
+        const rect = canvas.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+        const laneIdx = Math.max(0, Math.min(LANES - 1, Math.floor(x / (rect.width / LANES))));
+        handleLaneTap(laneIdx, x, y);
+      });
+
+      window.addEventListener("keydown", (e) => {
+        if (e.repeat) return;
+        const lane = KEY_LANES[e.code];
+        if (lane !== undefined && running) {
+          e.preventDefault();
+          handleLaneTap(lane, null, null);
+        }
+      });
+
+      // Song Creator setup
+      const noteButtonsEl = document.getElementById("noteButtons");
+      const queuedCountEl = document.getElementById("queuedCount");
+      const queuedPreviewEl = document.getElementById("queuedPreview");
+      const customSongNameEl = document.getElementById("customSongName");
+
+      function updateCreatorPreview() {
+        queuedCountEl.textContent = String(creatorQueue.length);
+        queuedPreviewEl.textContent = creatorQueue.length ? creatorQueue.join(" • ") : "None yet";
+      }
+
+      for (const n of CREATOR_NOTES) {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "chip-btn";
+        b.textContent = n;
+        b.addEventListener("click", () => {
+          creatorQueue.push(n);
+          playNote(n);
+          updateCreatorPreview();
+        });
+        noteButtonsEl.appendChild(b);
+      }
+
+      document.getElementById("openCreatorBtn").addEventListener("click", () => {
+        updateCreatorPreview();
+        creatorOverlay.classList.remove("hidden");
+      });
+
+      document.getElementById("closeCreatorBtn").addEventListener("click", () => {
+        creatorOverlay.classList.add("hidden");
+      });
+
+      document.getElementById("clearNotesBtn").addEventListener("click", () => {
+        creatorQueue = [];
+        updateCreatorPreview();
+      });
+
+      document.getElementById("saveCustomSongBtn").addEventListener("click", () => {
+        if (creatorQueue.length < 2) {
+          setStatus("Add at least 2 notes first!");
+          creatorOverlay.classList.add("hidden");
+          return;
+        }
+        const name = (customSongNameEl.value || "").trim() || `Custom Track ${customSongs.length + 1}`;
+        const newSong = {
+          id: "custom_" + Date.now(),
+          name,
+          artist: "Song Creator",
+          bpm: 122,
+          notes: [...creatorQueue]
+        };
+        customSongs.push(newSong);
+        safeSet("ptp_custom_songs_v1", JSON.stringify(customSongs));
+        selectedSongId = newSong.id;
+        creatorQueue = [];
+        customSongNameEl.value = "";
+        updateCreatorPreview();
+        renderSongs();
+        creatorOverlay.classList.add("hidden");
+        setStatus(`Saved & selected "${name}"!`);
+      });
+
+      document.getElementById("exportJsonBtn").addEventListener("click", () => {
+        const song = currentSong();
+        const notesToExport = creatorQueue.length ? creatorQueue : song.notes;
+        const payload = {
+          name: (customSongNameEl.value || "").trim() || song.name,
+          composer: song.artist || "Piano Tiles Pro",
+          baseBpm: song.bpm || 120,
+          notes: notesToExport
+        };
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `${payload.name.toLowerCase().replace(/[^a-z0-9]+/g, "_") || "song"}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+      });
+
+      importInput.addEventListener("change", (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const data = JSON.parse(String(reader.result || "{}"));
+            const rawNotes = Array.isArray(data.notes) ? data.notes : [];
+            const notes = rawNotes
+              .map((item) => {
+                if (Array.isArray(item)) {
+                  return [String(item[0] || "C4"), Number(item[1]) || 1, Number.isInteger(item[2]) ? item[2] : undefined].filter((v) => v !== undefined);
+                }
+                if (item && typeof item === "object" && item.note) {
+                  return [String(item.note), Number(item.beats) || 1, Number.isInteger(item.lane) ? item.lane : undefined].filter((v) => v !== undefined);
+                }
+                return typeof item === "string" ? item : null;
+              })
+              .filter(Boolean);
+
+            if (!notes.length) {
+              setStatus("JSON needs a non-empty 'notes' array.");
+              return;
+            }
+            const bpmVal = Number(data.baseBpm || data.bpm) || 120;
+            const imported = {
+              id: "imp_" + Date.now(),
+              name: String(data.name || file.name.replace(/\.json$/i, "")).slice(0, 28),
+              artist: String(data.composer || data.artist || "Imported JSON").slice(0, 32),
+              bpm: Math.max(60, Math.min(200, bpmVal)),
+              notes
+            };
+            customSongs.push(imported);
+            safeSet("ptp_custom_songs_v1", JSON.stringify(customSongs));
+            selectedSongId = imported.id;
+            renderSongs();
+            setStatus(`Imported "${imported.name}"!`);
+          } catch (_) {
+            setStatus("Invalid JSON file.");
+          }
+        };
+        reader.readAsText(file);
+        importInput.value = "";
+      });
+
+      // Navigation buttons
+      document.getElementById("playBtn").addEventListener("click", startGame);
+      document.getElementById("retryBtn").addEventListener("click", startGame);
+      document.getElementById("quitBtn").addEventListener("click", () => {
+        running = false;
+        menuOverlay.classList.remove("hidden");
+        gameOverOverlay.classList.add("hidden");
+        creatorOverlay.classList.add("hidden");
+      });
+      document.getElementById("backMenuBtn").addEventListener("click", () => {
+        gameOverOverlay.classList.add("hidden");
+        menuOverlay.classList.remove("hidden");
+      });
+
+      // Initialize UI and start continuous animated background loop
+      bestVal.textContent = String(bestScore);
+      renderDiffs();
+      renderThemes();
+      renderSongs();
+      resizeCanvas();
+      lastFrameTime = performance.now();
+      rafId = requestAnimationFrame(gameLoop);
+      window.addEventListener("resize", resizeCanvas);
+    })();
+  </script>
+</body>
+</html>
